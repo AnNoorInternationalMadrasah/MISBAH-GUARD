@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b16">
+  <meta name="description" content="MISBAH GUARD — an offline-first Android app-lock interface prototype.">
+  <title>MISBAH GUARD — Smart App Lock</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080a13;
+      --panel: rgba(19, 23, 43, .88);
+      --panel-2: rgba(25, 30, 55, .78);
+      --panel-3: #171c32;
+      --line: rgba(159, 171, 220, .14);
+      --text: #f4f6ff;
+      --muted: #969fbd;
+      --purple: #8b5cf6;
+      --purple-2: #a78bfa;
+      --blue: #39a5ff;
+      --cyan: #55d9e8;
+      --green: #4ade80;
+      --yellow: #facc15;
+      --red: #fb7185;
+      --shadow: 0 24px 70px rgba(0,0,0,.38);
+      --radius: 22px;
+      --sidebar: 248px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(91, 57, 189, .24), transparent 34%),
+        radial-gradient(ellipse at 95% 22%, rgba(31, 130, 210, .14), transparent 30%),
+        var(--bg);
+      font-family: Inter, "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--cyan); outline-offset: 3px;
+    }
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 20; width: var(--sidebar);
+      padding: 24px 16px; display: flex; flex-direction: column;
+      background: rgba(10, 13, 26, .88); border-right: 1px solid var(--line);
+      backdrop-filter: blur(22px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 2px 10px 28px; }
+    .brand-mark {
+      width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center;
+      border-radius: 15px; font-size: 23px; font-weight: 900;
+      background: linear-gradient(140deg, #9a6aff, #347ff4 70%, #36c6d8);
+      box-shadow: 0 9px 26px rgba(113, 86, 245, .35);
+    }
+    .brand-name { font-size: 16px; font-weight: 850; letter-spacing: .12em; }
+    .brand-sub { margin-top: 3px; color: var(--muted); font-size: 10px; letter-spacing: .16em; }
+    .nav-label { padding: 10px 12px 8px; color: #68718f; font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 6px; }
+    .nav-btn {
+      width: 100%; border: 1px solid transparent; border-radius: 14px; padding: 12px 13px;
+      display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer;
+      color: #aab2ce; background: transparent; transition: .18s ease;
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,.045); }
+    .nav-btn.active { color: white; border-color: rgba(153, 120, 255, .22); background: linear-gradient(100deg, rgba(131, 87, 242, .22), rgba(50, 122, 222, .09)); box-shadow: inset 3px 0 0 var(--purple-2); }
+    .nav-icon { width: 22px; text-align: center; font-size: 17px; }
+    .nav-text { flex: 1; font-size: 13px; font-weight: 650; }
+    .nav-count { min-width: 22px; padding: 3px 6px; border-radius: 8px; background: rgba(255,255,255,.08); color: #c9c5ff; font-size: 10px; text-align: center; }
+    .sidebar-spacer { flex: 1; }
+    .side-status { padding: 14px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,255,255,.025); }
+    .side-status-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 750; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(74,222,128,.65); }
+    .side-status p { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .main { min-height: 100vh; margin-left: var(--sidebar); padding: 27px clamp(18px, 3.2vw, 48px) 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .page-kicker { margin-bottom: 5px; color: var(--purple-2); font-size: 10px; letter-spacing: .19em; font-weight: 850; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.035em; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .offline-pill, .profile-pill { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.035); color: #c3cae2; font-size: 11px; white-space: nowrap; }
+    .offline-pill b { color: var(--green); font-size: 10px; }
+    .profile-avatar { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #268fe7); color: white; font-weight: 800; }
+    .mobile-menu { display: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; }
+    .view { display: none; animation: rise .25s ease both; }
+    .view.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .hero {
+      position: relative; overflow: hidden; padding: clamp(22px, 3vw, 34px); border: 1px solid rgba(166, 145, 255, .2);
+      border-radius: 26px; background: linear-gradient(115deg, rgba(93, 57, 179, .24), rgba(31, 103, 167, .14) 55%, rgba(19, 28, 54, .72)); box-shadow: var(--shadow);
+    }
+    .hero:after { content: ""; position: absolute; width: 270px; height: 270px; right: 4%; top: -155px; border-radius: 50%; border: 1px solid rgba(180,164,255,.16); box-shadow: 0 0 0 28px rgba(180,164,255,.025), 0 0 0 58px rgba(180,164,255,.02); }
+    .hero-content { position: relative; z-index: 1; max-width: 710px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; color: #d9caff; border: 1px solid rgba(167,139,250,.25); border-radius: 99px; background: rgba(141,92,246,.12); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .hero h2 { margin: 16px 0 9px; font-size: clamp(25px, 4vw, 39px); line-height: 1.16; letter-spacing: -.045em; }
+    .gradient-text { color: #c3a9ff; background: linear-gradient(90deg, #c5aaff, #75d6ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { max-width: 620px; margin: 0; color: #b8c0dc; font-size: 13px; line-height: 1.8; }
+    .hero-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 15px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.045); color: var(--text); font-size: 12px; font-weight: 750; cursor: pointer; transition: .18s ease; }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(167,139,250,.5); background: rgba(255,255,255,.08); }
+    .btn-primary { border-color: transparent; background: linear-gradient(110deg, #8858ed, #367ee9); box-shadow: 0 8px 22px rgba(95, 93, 224, .23); }
+    .btn-primary:hover { background: linear-gradient(110deg, #9a6bfa, #4593ff); }
+    .btn-danger { color: #ff9eae; border-color: rgba(251,113,133,.24); background: rgba(251,113,133,.08); }
+    .btn-small { min-height: 33px; padding: 7px 10px; font-size: 11px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 13px; margin: 19px 0 23px; }
+    .stat-card, .panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: 0 12px 35px rgba(0,0,0,.13); }
+    .stat-card { padding: 17px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; }
+    .stat-icon { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 11px; background: rgba(143,104,255,.14); color: #c3aaff; font-size: 16px; }
+    .stat-value { margin-top: 12px; font-size: 27px; font-weight: 850; letter-spacing: -.04em; }
+    .stat-note { margin-top: 3px; color: #7f89a9; font-size: 10px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(270px,.85fr); gap: 16px; }
+    .panel { padding: 19px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 800; }
+    .panel-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .text-link { border: 0; padding: 4px; background: none; color: #b7a0ff; font-size: 11px; font-weight: 750; cursor: pointer; }
+    .app-mini-list { display: grid; gap: 9px; }
+    .app-row { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 10px; border: 1px solid rgba(255,255,255,.055); border-radius: 14px; background: rgba(255,255,255,.025); }
+    .app-icon { width: 37px; height: 37px; flex: 0 0 37px; display: grid; place-items: center; border-radius: 12px; color: white; font-size: 17px; font-weight: 850; background: linear-gradient(135deg, #8d5cf6, #367fe8); }
+    .app-icon.youtube { background: linear-gradient(135deg, #ff5c69, #dc1e3f); }
+    .app-icon.gallery { background: linear-gradient(135deg, #ec8c48, #bb4f8e); }
+    .app-icon.whatsapp { background: linear-gradient(135deg, #35d28a, #129c77); }
+    .app-icon.facebook { background: linear-gradient(135deg, #4d9aff, #2458c9); }
+    .app-meta { min-width: 0; flex: 1; }
+    .app-name { overflow: hidden; color: #edf0ff; font-size: 12px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .app-detail { margin-top: 3px; color: #8791b1; font-size: 10px; }
+    .lock-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 99px; background: rgba(74,222,128,.09); color: #7ce6a2; font-size: 10px; white-space: nowrap; }
+    .empty-state { padding: 25px 12px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.7; }
+    .security-list { display: grid; gap: 13px; }
+    .security-item { display: flex; align-items: center; gap: 11px; }
+    .security-icon { width: 35px; height: 35px; flex: 0 0 35px; display: grid; place-items: center; border-radius: 11px; background: rgba(64,169,255,.12); color: #82caff; }
+    .security-copy { min-width: 0; flex: 1; }
+    .security-copy strong { display: block; font-size: 11px; }
+    .security-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .state-tag { color: var(--yellow); font-size: 10px; font-weight: 750; }
+    .notice { display: flex; gap: 11px; padding: 13px 14px; border: 1px solid rgba(250,204,21,.18); border-radius: 15px; background: rgba(250,204,21,.055); color: #d9d2ac; font-size: 11px; line-height: 1.65; }
+    .notice strong { color: #f9e7a2; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin: 4px 0 18px; }
+    .section-heading h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
+    .section-heading p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; }
+    .searchbox { min-width: min(100%, 240px); flex: 1; position: relative; }
+    .searchbox input { width: 100%; min-height: 40px; padding: 10px 13px 10px 36px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.035); color: var(--text); font-size: 12px; }
+    .searchbox span { position: absolute; left: 12px; top: 11px; color: #7e88a9; }
+    .filter-select, .field input, .field select, .field textarea { min-height: 40px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #11162a; color: var(--text); font-size: 12px; }
+    .filter-select { width: auto; min-width: 130px; }
+    .apps-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+    .app-card { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+    .app-card .app-icon { width: 42px; height: 42px; flex-basis: 42px; font-size: 18px; }
+    .app-card .app-meta { flex: 1; }
+    .app-card .app-detail { line-height: 1.4; }
+    .switch { position: relative; display: inline-flex; width: 39px; height: 23px; flex: 0 0 39px; border: 0; border-radius: 99px; padding: 3px; background: #343b55; cursor: pointer; transition: .2s; }
+    .switch:before { content: ""; width: 17px; height: 17px; border-radius: 50%; background: #c6cce0; transition: .2s; }
+    .switch[aria-checked="true"] { background: linear-gradient(100deg, #8759ec, #347fe8); }
+    .switch[aria-checked="true"]:before { transform: translateX(16px); background: white; }
+    .setting-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; }
+    .setting-card { display: flex; align-items: center; gap: 13px; padding: 15px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); }
+    .setting-card .security-icon { width: 41px; height: 41px; flex-basis: 41px; font-size: 16px; }
+    .setting-copy { min-width: 0; flex: 1; }
+    .setting-copy strong { display: block; font-size: 12px; }
+    .setting-copy p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .prank-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(260px,.75fr); gap: 16px; align-items: start; }
+    .form-stack { display: grid; gap: 14px; }
+    .field label { display: block; margin-bottom: 7px; color: #c6cce2; font-size: 11px; font-weight: 750; }
+    .field textarea { min-height: 92px; resize: vertical; line-height: 1.6; }
+    .field-hint { margin-top: 6px; color: #7782a3; font-size: 10px; line-height: 1.6; }
+    .checkline { display: flex; align-items: center; gap: 10px; color: #c5cce3; font-size: 11px; }
+    .checkline input { accent-color: var(--purple); width: 16px; height: 16px; }
+    .preview-wrap { padding: 16px; border: 1px solid var(--line); border-radius: 21px; background: rgba(7,9,18,.65); }
+    .preview-label { margin-bottom: 12px; color: var(--muted); text-align: center; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .phone-preview { max-width: 270px; min-height: 395px; margin: auto; padding: 17px 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 7px solid #343a52; border-radius: 33px; background: linear-gradient(155deg, #151b32, #080b14); box-shadow: 0 20px 40px rgba(0,0,0,.35); text-align: center; }
+    .fake-app-icon { width: 54px; height: 54px; display: grid; place-items: center; margin-bottom: 18px; border-radius: 17px; background: linear-gradient(135deg,#fa5364,#c91f49); font-size: 25px; }
+    .phone-preview h3 { margin: 0 0 9px; font-size: 16px; }
+    .phone-preview p { max-width: 205px; margin: 0; color: #aeb7d2; font-size: 11px; line-height: 1.65; }
+    .fake-error-code { margin-top: 20px; color: #71809e; font-size: 9px; letter-spacing: .13em; }
+    .preview-note { margin: 11px 0 0; color: #7782a3; font-size: 10px; line-height: 1.6; text-align: center; }
+    .settings-sections { display: grid; gap: 16px; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .settings-row:last-child { border-bottom: 0; }
+    .settings-row strong { display: block; font-size: 12px; }
+    .settings-row small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(2,4,12,.78); backdrop-filter: blur(10px); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(100%, 420px); padding: 22px; border: 1px solid rgba(167,139,250,.25); border-radius: 22px; background: #12172a; box-shadow: 0 25px 90px rgba(0,0,0,.6); }
+    .modal h3 { margin: 0 0 8px; font-size: 18px; }
+    .modal p { margin: 0 0 17px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 17px; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 80; max-width: min(390px, calc(100vw - 40px)); padding: 12px 15px; border: 1px solid rgba(167,139,250,.3); border-radius: 13px; background: #1a2038; color: #edf0ff; box-shadow: var(--shadow); font-size: 11px; line-height: 1.55; opacity: 0; transform: translateY(12px); pointer-events: none; transition: .22s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .bottom-nav { display: none; }
+    .footer-note { margin-top: 18px; color: #697391; font-size: 10px; line-height: 1.7; text-align: center; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 1050px) {
+      :root { --sidebar: 215px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { transform: translateX(-105%); transition: transform .22s ease; width: 260px; box-shadow: 20px 0 60px rgba(0,0,0,.35); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; padding: 17px 15px 95px; }
+      .mobile-menu { display: inline-grid; place-items: center; }
+      .topbar { justify-content: flex-start; margin-bottom: 20px; }
+      .topbar-title { flex: 1; }
+      .top-actions .offline-pill { display: none; }
+      .profile-pill { padding: 5px; border: 0; background: transparent; }
+      .profile-pill span:last-child { display: none; }
+      .hero { border-radius: 21px; }
+      .stats-grid { gap: 9px; margin: 13px 0 15px; }
+      .stat-card { padding: 13px; border-radius: 17px; }
+      .stat-value { font-size: 23px; }
+      .panel { padding: 15px; border-radius: 18px; }
+      .apps-grid, .setting-grid, .prank-layout { grid-template-columns: 1fr; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .bottom-nav { position: fixed; inset: auto 10px 10px; z-index: 30; display: grid; grid-template-columns: repeat(5,1fr); gap: 3px; padding: 7px; border: 1px solid rgba(165,174,218,.18); border-radius: 19px; background: rgba(12,16,31,.93); backdrop-filter: blur(18px); box-shadow: 0 12px 35px rgba(0,0,0,.4); }
+      .bottom-nav button { display: grid; justify-items: center; gap: 3px; padding: 7px 2px; border: 0; border-radius: 12px; background: transparent; color: #929bb8; font-size: 9px; cursor: pointer; }
+      .bottom-nav button.active { color: #d5c8ff; background: rgba(143,104,255,.15); }
+      .bottom-nav .bottom-icon { font-size: 16px; }
+      .toast { right: 13px; bottom: 88px; }
+    }
+    @media (max-width: 390px) {
+      .offline-pill { display: none; }
+      .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .hero-buttons .btn { flex: 1; }
+      .app-card { padding: 10px; gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="প্রধান নেভিগেশন">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">M</div>
+        <div><div class="brand-name">MISBAH GUARD</div><div class="brand-sub">SMART APP SECURITY</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Workspace navigation">
+        <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">⌂</span><span class="nav-text">ড্যাশবোর্ড</span></button>
+        <button class="nav-btn" data-view="apps"><span class="nav-icon">▦</span><span class="nav-text">অ্যাপ লক</span><span class="nav-count" id="navLockedCount">০</span></button>
+        <button class="nav-btn" data-view="security"><span class="nav-icon">◈</span><span class="nav-text">নিরাপত্তা</span></button>
+        <button class="nav-btn" data-view="prank"><span class="nav-icon">✦</span><span class="nav-text">প্র্যাঙ্ক মোড</span></button>
+        <button class="nav-btn" data-view="settings"><span class="nav-icon">⚙</span><span class="nav-text">সেটিংস</span></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="side-status"><div class="side-status-top"><i class="status-dot"></i> Offline-first interface</div><p>এই সংস্করণে ইন্টারফেস ও ডেমো সেটিংস ডিভাইসেই সংরক্ষিত হয়। প্রকৃত Android App Lock চালাতে Native অংশ যুক্ত করতে হবে।</p></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuToggle" aria-label="মেনু খুলুন">☰</button>
+        <div class="topbar-title"><div class="page-kicker">PRIVATE • PERSONAL • PROTECTED</div><h1 id="pageTitle">আপনার নিরাপত্তা ড্যাশবোর্ড</h1></div>
+        <div class="top-actions">
+          <div class="offline-pill"><b>●</b> OFFLINE READY</div>
+          <div class="profile-pill"><span class="profile-avatar">M</span><span>Device Owner</span></div>
+        </div>
+      </header>
+
+      <section class="view active" id="view-dashboard" aria-labelledby="pageTitle">
+        <div class="hero">
+          <div class="hero-content">
+            <span class="eyebrow">✦ YOUR PRIVACY, YOUR CONTROL</span>
+            <h2>আপনার ব্যক্তিগত অ্যাপ,<br><span class="gradient-text">আপনার নিয়ন্ত্রণে।</span></h2>
+            <p>MISBAH GUARD আপনার গুরুত্বপূর্ণ অ্যাপগুলোর জন্য একটি নিরাপত্তা কেন্দ্র। অ্যাপ নির্বাচন, নিরাপত্তা অপশন এবং প্র্যাঙ্ক স্ক্রিনের সেটিংস এখান থেকে সাজিয়ে নিন।</p>
+            <div class="hero-buttons"><button class="btn btn-primary" data-go="apps">＋ অ্যাপ নির্বাচন করুন</button><button class="btn" data-go="security">◈ নিরাপত্তা সেটআপ</button></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>লক করা অ্যাপ</span><span class="stat-icon">▣</span></div><div class="stat-value" id="statLocked">০</div><div class="stat-note">আপনার নির্বাচিত অ্যাপ</div></article>
+          <article class="stat-card"><div class="stat-top"><span>নিরাপত্তা মোড</span><span class="stat-icon">◈</span></div><div class="stat-value" id="statMode">PIN</div><div class="stat-note">ডেমো সেটআপ অবস্থা</div></article>
+          <article class="stat-card"><div class="stat-top"><span>প্র্যাঙ্ক মোড</span><span class="stat-icon">✦</span></div><div class="stat-value" id="statPrank">বন্ধ</div><div class="stat-note">নকল স্ক্রিন প্রিভিউ</div></article>
+          <article class="stat-card"><div class="stat-top"><span>ইন্টারনেট নির্ভরতা</span><span class="stat-icon">◉</span></div><div class="stat-value">০%</div><div class="stat-note">এই UI প্রোটোটাইপে নেটওয়ার্ক API নেই</div></article>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel"><div class="panel-head"><div><h3 class="panel-title">আপনার নির্বাচিত অ্যাপ</h3><p class="panel-subtitle">ডেমো তালিকা — Native Android যুক্ত হলে ইনস্টল করা অ্যাপ পাওয়া যাবে।</p></div><button class="text-link" data-go="apps">সব অ্যাপ দেখুন →</button></div><div class="app-mini-list" id="dashboardAppList"></div></section>
+          <section class="panel"><div class="panel-head"><div><h3 class="panel-title">সিকিউরিটি চেক</h3><p class="panel-subtitle">সেটআপের বর্তমান অবস্থা</p></div><span class="eyebrow">DEVICE</span></div><div class="security-list">
+            <div class="security-item"><div class="security-icon">⌑</div><div class="security-copy"><strong>PIN / পাসকোড</strong><span id="pinStatus">এখনো সেট করা হয়নি</span></div><span class="state-tag" id="pinState">প্রয়োজন</span></div>
+            <div class="security-item"><div class="security-icon">◉</div><div class="security-copy"><strong>Fingerprint / Face</strong><span>Native Android সংযোগের অপেক্ষায়</span></div><span class="state-tag">অপেক্ষমাণ</span></div>
+            <div class="security-item"><div class="security-icon">✦</div><div class="security-copy"><strong>Prank Mode</strong><span id="prankStatus">বন্ধ আছে</span></div><span class="state-tag" id="prankState">বন্ধ</span></div>
+          </div></section>
+        </div>
+        <div class="notice" style="margin-top:16px"><span>ⓘ</span><div><strong>গুরুত্বপূর্ণ:</strong> এটি MISBAH GUARD-এর প্রথম HTML ইন্টারফেস। ব্রাউজার/HTML একা অন্য Android অ্যাপ আটকে রাখতে, ইনস্টল করা অ্যাপের তালিকা পড়তে বা সিস্টেম ফিঙ্গারপ্রিন্ট চালাতে পারে না। এসবের জন্য পরবর্তী ধাপে Kotlin Native Android অংশ যোগ করা হবে।</div></div>
+      </section>
+
+      <section class="view" id="view-apps">
+        <div class="section-heading"><div><h2>অ্যাপ লক ম্যানেজার</h2><p>কোন অ্যাপগুলো সুরক্ষিত রাখতে চান, সেগুলো নির্বাচন করুন। এই তালিকাটি এখন ডেমো।</p></div><button class="btn btn-primary" id="selectAllBtn">সব নির্বাচন</button></div>
+        <div class="toolbar"><label class="searchbox"><span>⌕</span><input id="appSearch" type="search" placeholder="অ্যাপ খুঁজুন..." autocomplete="off"></label><select class="filter-select" id="appFilter" aria-label="অ্যাপ ফিল্টার"><option value="all">সব অ্যাপ</option><option value="locked">লক করা</option><option value="unlocked">লক করা হয়নি</option></select></div>
+        <div class="apps-grid" id="appsGrid"></div>
+        <div class="notice" style="margin-top:16px"><span>⚠</span><div><strong>ডেমো নির্বাচন:</strong> এখানে টগল করলে শুধু এই HTML প্রোটোটাইপের তালিকা বদলাবে। আসল অ্যাপ লক চালাতে Android Usage Access/Accessibility-সহ প্রয়োজনীয় Native Service ও ব্যবহারকারীর অনুমতি লাগবে।</div></div>
+      </section>
+
+      <section class="view" id="view-security">
+        <div class="section-heading"><div><h2>নিরাপত্তা কেন্দ্র</h2><p>অ্যাপের মালিকানা যাচাই ও আনলক ব্যবস্থার সেটআপ।</p></div></div>
+        <div class="setting-grid">
+          <article class="setting-card"><div class="security-icon">⌑</div><div class="setting-copy"><strong>PIN / পাসকোড</strong><p id="securityPinText">ডেমো PIN এখনো সেট করা হয়নি।</p></div><button class="btn btn-small" id="setupPinBtn">সেট করুন</button></article>
+          <article class="setting-card"><div class="security-icon">▤</div><div class="setting-copy"><strong>Pattern Lock</strong><p>প্যাটার্ন সেটআপ Native Android ধাপে যুক্ত হবে।</p></div><span class="state-tag">পরবর্তী ধাপ</span></article>
+          <article class="setting-card"><div class="security-icon">◉</div><div class="setting-copy"><strong>Fingerprint</strong><p>Android BiometricPrompt দিয়ে যাচাই করা হবে।</p></div><span class="state-tag">Native দরকার</span></article>
+          <article class="setting-card"><div class="security-icon">◎</div><div class="setting-copy"><strong>Face Unlock</strong><p>ডিভাইসের নিরাপদ biometric support থাকলে কাজ করবে।</p></div><span class="state-tag">Native দরকার</span></article>
+        </div>
+        <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h3 class="panel-title">আনলক নীতিমালা</h3><p class="panel-subtitle">প্রোডাকশন Android সংস্করণের জন্য প্রস্তাবিত নিয়ম</p></div></div>
+          <div class="settings-row"><div><strong>অ্যাপ থেকে বের হলে পুনরায় লক</strong><small>অন্য অ্যাপে গেলে বা নির্ধারিত সময় পরে লক হবে।</small></div><button class="switch" data-setting="relockOnExit" role="switch" aria-checked="true" aria-label="অ্যাপ থেকে বের হলে পুনরায় লক"></button></div>
+          <div class="settings-row"><div><strong>স্ক্রিন বন্ধ হলে লক</strong><small>ডিভাইসের স্ক্রিন বন্ধ/লক হলে সুরক্ষা সক্রিয় হবে।</small></div><button class="switch" data-setting="lockOnScreenOff" role="switch" aria-checked="true" aria-label="স্ক্রিন বন্ধ হলে লক"></button></div>
+          <div class="settings-row"><div><strong>PIN ব্যর্থ হলে বিরতি</strong><small>বারবার ভুল চেষ্টার পর সাময়িকভাবে চেষ্টা সীমিত করা হবে।</small></div><button class="switch" data-setting="failedAttemptDelay" role="switch" aria-checked="true" aria-label="PIN ব্যর্থ হলে বিরতি"></button></div>
+          <div class="settings-row"><div><strong>নিরাপদ রিকভারি চালু</strong><small>মালিক নিজের ডিভাইসে স্থায়ীভাবে আটকে গেলে পুনরুদ্ধার করতে পারবেন।</small></div><button class="switch" data-setting="safeRecovery" role="switch" aria-checked="true" aria-label="নিরাপদ রিকভারি চালু"></button></div>
+        </section>
+        <div class="notice" style="margin-top:16px"><span>ⓘ</span><div><strong>Biometric নোট:</strong> Android-এ Face Unlock-এর নিরাপত্তা ডিভাইসভেদে আলাদা। তাই অ্যাপটি শুধু Android-এর অনুমোদিত শক্তিশালী biometric ফলাফল গ্রহণ করবে; দুর্বল face unlock-কে একমাত্র সুরক্ষা হিসেবে ধরা হবে না।</div></div>
+      </section>
+
+      <section class="view" id="view-prank">
+        <div class="section-heading"><div><h2>প্র্যাঙ্ক মোড স্টুডিও</h2><p>ভুল PIN-এর পরে দেখানোর জন্য কাস্টম নকল এরর স্ক্রিন তৈরি করুন। আসল অ্যাপ বা তার ডেটা পরিবর্তন হবে না।</p></div></div>
+        <div class="prank-layout">
+          <section class="panel"><div class="form-stack">
+            <div class="field"><label for="prankApp">কোন অ্যাপের জন্য প্র্যাঙ্ক?</label><select id="prankApp"><option>YouTube</option><option>Gallery</option><option>Facebook</option><option>Messenger</option><option>WhatsApp</option><option>Custom App</option></select></div>
+            <div class="field"><label for="prankTitle">স্ক্রিনের শিরোনাম</label><input id="prankTitle" type="text" maxlength="55" value="অ্যাপটি কাজ করছে না!" placeholder="যেমন: YouTube নষ্ট হয়ে গেছে"></div>
+            <div class="field"><label for="prankMessage">স্ক্রিনে দেখানোর বার্তা</label><textarea id="prankMessage" maxlength="220" placeholder="এখানে আপনার প্র্যাঙ্ক মেসেজ লিখুন...">দুঃখিত! এই অ্যাপে একটি অপ্রত্যাশিত সমস্যা দেখা দিয়েছে। অনুগ্রহ করে কিছুক্ষণ পরে আবার চেষ্টা করুন।</textarea><div class="field-hint">সর্বোচ্চ ২২০ অক্ষর। এটি শুধু প্র্যাঙ্ক প্রিভিউ; বাস্তব অ্যাপের কোনো ক্ষতি বা পরিবর্তন করবে না।</div></div>
+            <label class="checkline"><input type="checkbox" id="prankEnabled"> ভুল PIN হলে এই প্র্যাঙ্ক স্ক্রিন দেখানোর সেটিং চালু রাখুন</label>
+            <div style="display:flex;flex-wrap:wrap;gap:9px"><button class="btn btn-primary" id="savePrankBtn">সেটিংস সংরক্ষণ</button><button class="btn" id="previewPrankBtn">প্রিভিউ দেখুন</button><button class="btn btn-danger" id="resetPrankBtn">রিসেট</button></div>
+          </div></section>
+          <aside class="preview-wrap"><div class="preview-label">Prank Screen Preview</div><div class="phone-preview" id="phonePreview"><div class="fake-app-icon" id="previewIcon">▶</div><h3 id="previewTitle">অ্যাপটি কাজ করছে না!</h3><p id="previewMessage">দুঃখিত! এই অ্যাপে একটি অপ্রত্যাশিত সমস্যা দেখা দিয়েছে। অনুগ্রহ করে কিছুক্ষণ পরে আবার চেষ্টা করুন।</p><div class="fake-error-code">ERROR • MG-204</div></div><p class="preview-note">প্রিভিউটি কেবল নমুনা। প্রকৃত Android লক স্ক্রিন/বায়োমেট্রিক ফ্লো Native অংশে তৈরি হবে।</p></aside>
+        </div>
+        <div class="notice" style="margin-top:16px"><span>🔒</span><div><strong>মালিকের নিরাপত্তা:</strong> আসল অ্যাপের মতো দেখানো নকল স্ক্রিন কোনো স্থায়ী ফাঁদ নয়। প্রকৃত সংস্করণে মালিকের বায়োমেট্রিক যাচাই, বিকল্প নিরাপদ রিকভারি এবং জরুরি বের হওয়ার ব্যবস্থা Native Android অংশে থাকবে।</div></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="section-heading"><div><h2>অ্যাপ সেটিংস</h2><p>ইন্টারফেস, ডেটা এবং ডিভাইসের পছন্দসমূহ।</p></div></div>
+        <div class="settings-sections">
+          <section class="panel"><div class="panel-head"><div><h3 class="panel-title">সাধারণ</h3><p class="panel-subtitle">আপনার অ্যাপ অভিজ্ঞতা কাস্টমাইজ করুন</p></div></div>
+            <div class="settings-row"><div><strong>বাংলা ইন্টারফেস</strong><small>এই প্রোটোটাইপে বাংলা ভাষা সক্রিয়।</small></div><span class="state-tag">চালু</span></div>
+            <div class="settings-row"><div><strong>Reduced Motion</strong><small>ডিভাইসে Reduce Motion চালু থাকলে অ্যানিমেশন কমবে।</small></div><span class="state-tag">সিস্টেম অনুসরণ</span></div>
+            <div class="settings-row"><div><strong>অফলাইন ডেটা</strong><small>ডেমো সেটিংস এই ব্রাউজারের Local Storage-এ রাখা হয়।</small></div><button class="btn btn-small" id="exportBtn">সেটিংস এক্সপোর্ট</button></div>
+          </section>
+          <section class="panel"><div class="panel-head"><div><h3 class="panel-title">ডেটা ব্যবস্থাপনা</h3><p class="panel-subtitle">এই ব্রাউজার প্রোটোটাইপের সংরক্ষিত ডেটা</p></div></div>
+            <div class="settings-row"><div><strong>ডেমো সেটিংস রিসেট</strong><small>নির্বাচিত অ্যাপ, প্র্যাঙ্ক ও UI পছন্দ ডিফল্ট হবে।</small></div><button class="btn btn-danger btn-small" id="resetAllBtn">সব রিসেট</button></div>
+          </section>
+          <section class="panel"><div class="panel-head"><div><h3 class="panel-title">MISBAH GUARD সম্পর্কে</h3><p class="panel-subtitle">Smart App Lock • Biometric Security • Prank Screen</p></div></div><div style="color:#aab3d0;font-size:11px;line-height:1.8">সংস্করণ: HTML Foundation 0.1.0<br>বিল্ড ধরন: Offline-first UI Prototype<br>পরবর্তী ধাপ: Kotlin Native Android Integration<br><br>এই HTML ফাইলটি একা APK নয় এবং একা অন্য অ্যাপ লক করতে পারে না।</div></section>
+        </div>
+      </section>
+
+      <div class="footer-note">MISBAH GUARD • YOUR PRIVACY, YOUR SECURITY • FOUNDATION BUILD 0.1.0</div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="মোবাইল নেভিগেশন">
+      <button class="active" data-view="dashboard"><span class="bottom-icon">⌂</span><span>হোম</span></button>
+      <button data-view="apps"><span class="bottom-icon">▦</span><span>অ্যাপ</span></button>
+      <button data-view="security"><span class="bottom-icon">◈</span><span>সিকিউরিটি</span></button>
+      <button data-view="prank"><span class="bottom-icon">✦</span><span>প্র্যাঙ্ক</span></button>
+      <button data-view="settings"><span class="bottom-icon">⚙</span><span>সেটিংস</span></button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal">
+      <h3 id="pinModalTitle">ডেমো PIN সেট করুন</h3>
+      <p>এটি শুধু HTML প্রোটোটাইপের UI পরীক্ষা করার জন্য। এই PIN দিয়ে Android-এর অন্য অ্যাপ লক হবে না। বাস্তব PIN পরে Android Keystore/নিরাপদ Native storage-এ রাখতে হবে।</p>
+      <div class="field"><label for="pinInput">নতুন PIN (৪–৮ সংখ্যা)</label><input id="pinInput" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••"></div>
+      <div class="field" style="margin-top:12px"><label for="pinConfirm">PIN আবার লিখুন</label><input id="pinConfirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••"></div>
+      <div class="modal-actions"><button class="btn" id="cancelPinBtn">বাতিল</button><button class="btn btn-primary" id="savePinBtn">PIN সংরক্ষণ</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+      const STORAGE_KEY = 'misbahGuardFoundation_v1';
+      const defaultApps = [
+        { id: 'youtube', name: 'YouTube', category: 'Video', icon: '▶', style: 'youtube', detail: 'ভিডিও ও বিনোদন' },
+        { id: 'gallery', name: 'Gallery', category: 'Media', icon: '▧', style: 'gallery', detail: 'ছবি ও ভিডিও' },
+        { id: 'whatsapp', name: 'WhatsApp', category: 'Social', icon: '◉', style: 'whatsapp', detail: 'মেসেজ ও কল' },
+        { id: 'facebook', name: 'Facebook', category: 'Social', icon: 'f', style: 'facebook', detail: 'সামাজিক যোগাযোগ' },
+        { id: 'messenger', name: 'Messenger', category: 'Social', icon: 'ϟ', style: '', detail: 'চ্যাট ও কল' },
+        { id: 'settings', name: 'Settings', category: 'System', icon: '⚙', style: '', detail: 'ডিভাইস সেটিংস' },
+        { id: 'playstore', name: 'Play Store', category: 'System', icon: '▷', style: '', detail: 'অ্যাপ ও আপডেট' },
+        { id: 'files', name: 'File Manager', category: 'Media', icon: '▰', style: '', detail: 'ফাইল ও ডকুমেন্ট' },
+        { id: 'browser', name: 'Browser', category: 'Internet', icon: '◎', style: '', detail: 'ওয়েব ব্রাউজিং' },
+        { id: 'camera', name: 'Camera', category: 'Media', icon: '◉', style: '', detail: 'ছবি তোলা' }
+      ];
+      const defaults = {
+        locked: ['gallery', 'whatsapp'],
+        hasDemoPin: false,
+        prank: { enabled: false, app: 'YouTube', title: 'অ্যাপটি কাজ করছে না!', message: 'দুঃখিত! এই অ্যাপে একটি অপ্রত্যাশিত সমস্যা দেখা দিয়েছে। অনুগ্রহ করে কিছুক্ষণ পরে আবার চেষ্টা করুন।' },
+        settings: { relockOnExit: true, lockOnScreenOff: true, failedAttemptDelay: true, safeRecovery: true }
+      };
+      let state = loadState();
+      let currentView = 'dashboard';
+      let toastTimer;
+
+      function clone(value) { return JSON.parse(JSON.stringify(value)); }
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (!saved || typeof saved !== 'object') return clone(defaults);
+          return {
+            ...clone(defaults), ...saved,
+            locked: Array.isArray(saved.locked) ? saved.locked.filter(id => defaultApps.some(a => a.id === id)) : clone(defaults.locked),
+            prank: { ...clone(defaults.prank), ...(saved.prank || {}) },
+            settings: { ...clone(defaults.settings), ...(saved.settings || {}) }
+          };
+        } catch (error) { return clone(defaults); }
+      }
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (error) { showToast('এই ব্রাউজারে ডেটা সংরক্ষণ করা যায়নি। Storage permission পরীক্ষা করুন।'); }
+        updateDashboard();
+      }
+      function bn(number) { return new Intl.NumberFormat('bn-BD').format(number); }
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+      }
+      function go(view) {
+        if (!['dashboard','apps','security','prank','settings'].includes(view)) return;
+        currentView = view;
+        document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === `view-${view}`));
+        document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+        const titles = { dashboard: 'আপনার নিরাপত্তা ড্যাশবোর্ড', apps: 'অ্যাপ লক ম্যানেজার', security: 'নিরাপত্তা কেন্দ্র', prank: 'প্র্যাঙ্ক মোড স্টুডিও', settings: 'অ্যাপ সেটিংস' };
+        document.getElementById('pageTitle').textContent = titles[view];
+        document.getElementById('sidebar').classList.remove('open');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (view === 'apps') renderApps();
+        if (view === 'prank') syncPrankForm();
+      }
+      function appIcon(app) { return `<div class="app-icon ${app.style || ''}" aria-hidden="true">${escapeHTML(app.icon)}</div>`; }
+      function escapeHTML(value) { return String(value).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch])); }
+      function renderApps() {
+        const grid = document.getElementById('appsGrid');
+        const query = document.getElementById('appSearch').value.trim().toLowerCase();
+        const filter = document.getElementById('appFilter').value;
+        const filtered = defaultApps.filter(app => {
+          const isLocked = state.locked.includes(app.id);
+          const matchesQuery = app.name.toLowerCase().includes(query) || app.category.toLowerCase().includes(query) || app.detail.toLowerCase().includes(query);
+          return matchesQuery && (filter === 'all' || (filter === 'locked' && isLocked) || (filter === 'unlocked' && !isLocked));
+        });
+        if (!filtered.length) { grid.innerHTML = '<div class="panel empty-state" style="grid-column:1/-1">কোনো অ্যাপ পাওয়া যায়নি। অন্য নামে খুঁজে দেখুন।</div>'; return; }
+        grid.innerHTML = filtered.map(app => {
+          const checked = state.locked.includes(app.id);
+          return `<article class="app-card">${appIcon(app)}<div class="app-meta"><div class="app-name">${escapeHTML(app.name)}</div><div class="app-detail">${escapeHTML(app.detail)} • ${checked ? 'লক নির্বাচিত' : 'লক করা হয়নি'}</div></div><button class="switch" role="switch" aria-checked="${checked}" aria-label="${escapeHTML(app.name)} লক ${checked ? 'বন্ধ' : 'চালু'} করুন" data-app-toggle="${app.id}"></button></article>`;
+        }).join('');
+      }
+      function updateDashboard() {
+        const count = state.locked.length;
+        document.getElementById('statLocked').textContent = bn(count);
+        document.getElementById('navLockedCount').textContent = bn(count);
+        document.getElementById('statMode').textContent = state.hasDemoPin ? 'PIN সেট' : 'সেট নয়';
+        document.getElementById('statPrank').textContent = state.prank.enabled ? 'চালু' : 'বন্ধ';
+        document.getElementById('pinStatus').textContent = state.hasDemoPin ? 'ডেমো PIN সেট করা আছে' : 'এখনো সেট করা হয়নি';
+        document.getElementById('pinState').textContent = state.hasDemoPin ? 'সেট করা' : 'প্রয়োজন';
+        document.getElementById('securityPinText').textContent = state.hasDemoPin ? 'ডেমো PIN সেট করা আছে; এটি বাস্তব App Lock নয়।' : 'ডেমো PIN এখনো সেট করা হয়নি।';
+        document.getElementById('prankStatus').textContent = state.prank.enabled ? 'প্র্যাঙ্ক সেটিং চালু' : 'বন্ধ আছে';
+        document.getElementById('prankState').textContent = state.prank.enabled ? 'চালু' : 'বন্ধ';
+        const chosen = defaultApps.filter(a => state.locked.includes(a.id));
+        const list = document.getElementById('dashboardAppList');
+        list.innerHTML = chosen.length ? chosen.slice(0,4).map(app => `<div class="app-row">${appIcon(app)}<div class="app-meta"><div class="app-name">${escapeHTML(app.name)}</div><div class="app-detail">${escapeHTML(app.detail)}</div></div><span class="lock-badge">● নির্বাচিত</span></div>`).join('') : '<div class="empty-state">এখনো কোনো অ্যাপ নির্বাচন করা হয়নি।<br>অ্যাপ লক পেজ থেকে নির্বাচন করুন।</div>';
+      }
+      function syncSwitches() {
+        document.querySelectorAll('[data-setting]').forEach(button => {
+          const key = button.dataset.setting;
+          button.setAttribute('aria-checked', String(Boolean(state.settings[key])));
+        });
+      }
+      function syncPrankForm() {
+        document.getElementById('prankApp').value = state.prank.app;
+        document.getElementById('prankTitle').value = state.prank.title;
+        document.getElementById('prankMessage').value = state.prank.message;
+        document.getElementById('prankEnabled').checked = state.prank.enabled;
+        updatePrankPreview();
+      }
+      function updatePrankPreview() {
+        const app = document.getElementById('prankApp').value;
+        const icons = { YouTube: '▶', Gallery: '▧', Facebook: 'f', Messenger: 'ϟ', WhatsApp: '◉', 'Custom App': '✦' };
+        document.getElementById('previewIcon').textContent = icons[app] || '✦';
+        document.getElementById('previewTitle').textContent = document.getElementById('prankTitle').value.trim() || 'অ্যাপটি কাজ করছে না!';
+        document.getElementById('previewMessage').textContent = document.getElementById('prankMessage').value.trim() || 'আপনার কাস্টম বার্তা এখানে দেখা যাবে।';
+      }
+      function openPinModal() {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinConfirm').value = '';
+        document.getElementById('pinModal').classList.add('open');
+        setTimeout(() => document.getElementById('pinInput').focus(), 60);
+      }
+      function closePinModal() { document.getElementById('pinModal').classList.remove('open'); }
+      function saveDemoPin() {
+        const pin = document.getElementById('pinInput').value;
+        const confirm = document.getElementById('pinConfirm').value;
+        if (!/^\d{4,8}$/.test(pin)) { showToast('PIN অবশ্যই ৪ থেকে ৮ সংখ্যার হতে হবে।'); return; }
+        if (pin !== confirm) { showToast('দুটি PIN মেলেনি। আবার পরীক্ষা করুন।'); return; }
+        // Deliberately do not save the PIN itself: this first HTML build is only a UI prototype.
+        state.hasDemoPin = true;
+        saveState();
+        closePinModal();
+        showToast('ডেমো PIN সেটআপ সম্পন্ন। বাস্তব PIN নিরাপত্তা Native Android ধাপে হবে।');
+      }
+      function toggleApp(id) {
+        if (!defaultApps.some(app => app.id === id)) return;
+        state.locked = state.locked.includes(id) ? state.locked.filter(item => item !== id) : [...state.locked, id];
+        saveState(); renderApps();
+        const app = defaultApps.find(a => a.id === id);
+        showToast(`${app.name}: ${state.locked.includes(id) ? 'লক তালিকায় যোগ হয়েছে' : 'লক তালিকা থেকে সরানো হয়েছে'} (ডেমো)।`);
+      }
+
+      document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => go(button.dataset.view)));
+      document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => go(button.dataset.go)));
+      document.getElementById('menuToggle').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
+      document.getElementById('appSearch').addEventListener('input', renderApps);
+      document.getElementById('appFilter').addEventListener('change', renderApps);
+      document.getElementById('appsGrid').addEventListener('click', event => {
+        const button = event.target.closest('[data-app-toggle]');
+        if (button) toggleApp(button.dataset.appToggle);
+      });
+      document.getElementById('selectAllBtn').addEventListener('click', () => {
+        state.locked = state.locked.length === defaultApps.length ? [] : defaultApps.map(app => app.id);
+        saveState(); renderApps(); showToast(state.locked.length ? 'ডেমো তালিকার সব অ্যাপ নির্বাচন করা হয়েছে।' : 'সব অ্যাপের নির্বাচন সরানো হয়েছে।');
+      });
+      document.getElementById('setupPinBtn').addEventListener('click', openPinModal);
+      document.getElementById('cancelPinBtn').addEventListener('click', closePinModal);
+      document.getElementById('savePinBtn').addEventListener('click', saveDemoPin);
+      document.getElementById('pinModal').addEventListener('click', event => { if (event.target.id === 'pinModal') closePinModal(); });
+      document.addEventListener('keydown', event => { if (event.key === 'Escape') { closePinModal(); document.getElementById('sidebar').classList.remove('open'); } });
+      document.getElementById('prankApp').addEventListener('change', updatePrankPreview);
+      document.getElementById('prankTitle').addEventListener('input', updatePrankPreview);
+      document.getElementById('prankMessage').addEventListener('input', updatePrankPreview);
+      document.getElementById('previewPrankBtn').addEventListener('click', () => { updatePrankPreview(); showToast('নমুনা প্র্যাঙ্ক স্ক্রিন প্রিভিউ আপডেট হয়েছে।'); });
+      document.getElementById('savePrankBtn').addEventListener('click', () => {
+        state.prank = {
+          enabled: document.getElementById('prankEnabled').checked,
+          app: document.getElementById('prankApp').value,
+          title: document.getElementById('prankTitle').value.trim().slice(0,55) || 'অ্যাপটি কাজ করছে না!',
+          message: document.getElementById('prankMessage').value.trim().slice(0,220) || 'অ্যাপটিতে সাময়িক সমস্যা দেখা দিয়েছে।'
+        };
+        saveState(); updatePrankPreview(); showToast('প্র্যাঙ্ক সেটিংস এই ব্রাউজারে সংরক্ষণ হয়েছে (ডেমো)।');
+      });
+      document.getElementById('resetPrankBtn').addEventListener('click', () => { state.prank = clone(defaults.prank); saveState(); syncPrankForm(); showToast('প্র্যাঙ্ক সেটিংস ডিফল্ট করা হয়েছে।'); });
+      document.querySelectorAll('[data-setting]').forEach(button => button.addEventListener('click', () => {
+        const key = button.dataset.setting; state.settings[key] = !state.settings[key]; saveState(); syncSwitches();
+        showToast('সেটিংস আপডেট হয়েছে (ডেমো)।');
+      }));
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const exportData = { app: 'MISBAH GUARD', format: 'foundation-demo-settings', version: '0.1.0', data: state };
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'misbah-guard-settings.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('সেটিংস JSON ফাইল হিসেবে এক্সপোর্ট হয়েছে।');
+      });
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        if (!window.confirm('এই ব্রাউজারের MISBAH GUARD ডেমো সেটিংস রিসেট করবেন?')) return;
+        state = clone(defaults); saveState(); renderApps(); syncSwitches(); syncPrankForm(); showToast('সব ডেমো সেটিংস রিসেট হয়েছে।');
+      });
+
+      // Native Android bridge contract placeholder. Kotlin code will implement this in a later project step.
+      // Expected future methods: getInstalledApps(), setAppLock(packageName, enabled), authenticate(reason).
+      window.MisbahGuardUI = Object.freeze({
+        version: '0.1.0',
+        getDemoState: () => clone(state),
+        showNativeIntegrationNotice: () => showToast('Native Android integration এখনো যুক্ত হয়নি।')
+      });
+      updateDashboard(); renderApps(); syncSwitches(); syncPrankForm();
+    })();
+  </script>
+</body>
+</html>
